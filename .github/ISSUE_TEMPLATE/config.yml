@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/Krashkource/sacrament-program-site/security/advisories/new
+    about: Please never report vulnerabilities in a public issue.
+  - name: Guides and troubleshooting
+    url: https://github.com/Krashkource/sacrament-program-site/tree/main/docs
+    about: Installing, using and upgrading the site.

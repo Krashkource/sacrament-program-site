@@ -1,0 +1,23 @@
+# sacrament-program-site — root protection (Apache / LiteSpeed).
+#
+# Best setup: point your domain's document root at the "public" folder; then nothing else
+# can ever be reached. If your host does not allow that, this file sends every request into
+# "public" so the application folders (app, config, storage, lib, docs …) are never served.
+
+Options -Indexes
+DirectoryIndex public/index.php
+ServerSignature Off
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Hidden files and folders (.htaccess, .git, .env …) are never served.
+    RewriteRule (^|/)\. - [F,L]
+    # Everything goes into /public, where the application decides what exists.
+    RewriteCond %{REQUEST_URI} !(^|/)public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Without mod_rewrite nothing here may be served.
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

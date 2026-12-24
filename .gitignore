@@ -1,0 +1,19 @@
+# Written by the installer or the running site. Never commit these: they hold secrets and people's data.
+/config/*
+!/config/.htaccess
+/storage/*
+!/storage/.htaccess
+!/storage/*/
+/storage/*/*
+!/storage/*/.gitkeep
+
+# Local files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+*.sqlite
+*.zip
+*.bak
+*~

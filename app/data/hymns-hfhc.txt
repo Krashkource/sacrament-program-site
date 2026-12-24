@@ -1,0 +1,3 @@
+# Hymns—For Home and Church: number|title.
+# The Church releases this book in batches, and its numbers are temporary until the printed edition.
+# Add released hymns here, or paste them into Settings > Hymn list after installation.
