@@ -1,0 +1,15 @@
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.ttf binary
+*.icc binary
+lib/** -text linguist-vendored
+public/assets/vendor/** -text linguist-vendored
+
+# Left out of the release zip that people upload to their host
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.editorconfig export-ignore
+/tests export-ignore
+/docs/images export-ignore

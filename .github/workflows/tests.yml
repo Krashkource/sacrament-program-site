@@ -1,0 +1,49 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5']
+        database: ['mariadb:10.11', 'mariadb:11.8', 'mysql:8.4']
+    name: PHP ${{ matrix.php }}, ${{ matrix.database }}
+    services:
+      db:
+        image: ${{ matrix.database }}
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only
+          MYSQL_DATABASE: sacrament_program_site_test
+        ports: ['3306:3306']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_mysql, pdo_sqlite, gd, mbstring, sodium, dom, openssl, exif
+          coverage: none
+      - name: Check PHP syntax
+        run: find app public tools tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Unit tests (SQLite)
+        run: php tests/run.php
+      - name: Wait for the database
+        run: |
+          for i in $(seq 1 60); do
+            php -r 'try { new PDO("mysql:host=127.0.0.1;dbname=sacrament_program_site_test", "root", "ci-only"); } catch (Throwable) { exit(1); }' && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: Unit tests (database server)
+        env:
+          SPM_TEST_DB: mysql
+          SPM_TEST_DB_PASS: ci-only
+        run: php tests/run.php

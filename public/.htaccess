@@ -1,0 +1,37 @@
+# sacrament-program-site — public folder.
+# Only files under assets/ are served directly; every other address goes to index.php,
+# which shows the page or a normal 404.
+
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule (^|/)\. - [F,L]
+    RewriteRule ^(index|setup)\.php$ - [L]
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^assets/ - [L]
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    # The application sends these itself; repeating them here means weaker headers set higher up on
+    # the server (a parent folder's .htaccess, a hosting panel) cannot replace them.
+    Header always unset Content-Security-Policy
+    Header always unset X-Frame-Options
+    Header always unset Referrer-Policy
+    Header always unset X-Content-Type-Options
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Header set X-Frame-Options "DENY"
+    Header set Referrer-Policy "same-origin"
+    Header set X-Content-Type-Options "nosniff"
+    <FilesMatch "\.(css|js|svg|jpg|png|woff2?)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
+</IfModule>
+
+# Let phone photos up to 10 MB through (PHP running inside Apache; other hosts read .user.ini instead).
+<IfModule mod_php.c>
+    php_value upload_max_filesize 12M
+    php_value post_max_size 16M
+</IfModule>

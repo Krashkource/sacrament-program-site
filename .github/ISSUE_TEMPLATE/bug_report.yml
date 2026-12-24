@@ -1,0 +1,44 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not include** passwords, `config.php`, your admin address, or real names and photos.
+        For security problems, use [private reporting](https://github.com/Krashkource/sacrament-program-site/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open …\n2. Click …"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown at the bottom of the admin pages
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: PHP, database and web server
+      placeholder: PHP 8.5, MariaDB 11.8, Apache
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message or log lines
+      description: From storage/logs/php-errors.log, with private details removed
+      render: text
