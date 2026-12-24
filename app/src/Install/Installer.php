@@ -298,6 +298,9 @@ final class Installer
             throw new \RuntimeException('Could not write config/config.php.');
         }
         @chmod($file, 0640);
+        if (function_exists('opcache_invalidate')) {
+            @opcache_invalidate($file, true); // after a reinstall, never keep using the previous settings from memory
+        }
         file_put_contents(SPM_ROOT . self::LOCK, 'Installed ' . gmdate('c') . ' version ' . SPM_VERSION . "\n");
         @unlink(SPM_ROOT . self::KEY_FILE);
         return $report;

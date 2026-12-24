@@ -25,6 +25,7 @@ First public release. Versions before this one were not published.
 - Folder and file descriptions completed in the developer guide and the code.
 
 ### Fixed
+- After reinstalling, the new admin address could answer "Page not found" until PHP noticed the new settings file.
 - The installer could report private files as downloadable, and refuse to continue, when the server had only answered with
   a redirect.
 
