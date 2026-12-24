@@ -1,6 +1,7 @@
 name: Release
 
-# Pushing a tag such as v2.1.0 builds the zip people upload to their host and drafts a release.
+# Pushing a tag such as v2.1.0 builds the zip people upload to their host and attaches it
+# to the release. Creating the release on github.com with a new tag works too.
 on:
   push:
     tags: ['v*']
@@ -21,7 +22,10 @@ jobs:
           git archive --format=zip --prefix="$name/" -o "$name.zip" HEAD
           sha256sum "$name.zip" > "$name.zip.sha256"
           awk -v v="${GITHUB_REF_NAME#v}" '/^## /{p=index($0,"## [" v "]")==1; next} p' CHANGELOG.md > notes.md
-      - name: Draft the release
+      - name: Attach the zip to the release (drafts one if it does not exist yet)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md sacrament-program-site-*.zip*
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
+          gh release upload "$GITHUB_REF_NAME" sacrament-program-site-*.zip* --clobber

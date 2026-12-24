@@ -119,4 +119,7 @@ See `docs/uml/` (Mermaid; GitHub and most Markdown viewers render them).
 3. Commit, then tag: `git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`.
 4. GitHub Actions builds the zip and drafts a release. Try the zip on a test site, then publish the draft.
 
+Or, on github.com: **Releases → Draft a new release**, create the tag `vX.Y.Z` on `main`, paste the changelog notes and
+publish. The zip is attached a minute later.
+
 The product name, author and source address are set once, in `app/bootstrap.php`.
