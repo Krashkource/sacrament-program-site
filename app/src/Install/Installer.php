@@ -108,12 +108,14 @@ final class Installer
         $out = [];
         $public = str_ends_with(rtrim($baseUrl, '/'), '/public') ? substr(rtrim($baseUrl, '/'), 0, -7) : rtrim($baseUrl, '/');
         foreach ($probe as $label => $path) {
-            $code = self::httpStatus($public . $path);
-            if ($code === null) {
-                $out[] = ['status' => 'warn', 'label' => "Protected: $label", 'message' => 'Could not test (the server cannot reach itself). Open ' . $public . $path . ' in your browser: it must not show the file.'];
+            [$code, $location] = self::httpStatus($public . $path);
+            $result = self::judgeProbe($code, $location);
+            if ($result === 'unknown') {
+                $why = $code === null ? 'the server cannot reach itself' : "it answered $code";
+                $out[] = ['status' => 'warn', 'label' => "Protected: $label", 'message' => "Could not test ($why). Open " . $public . $path . ' in your browser: it must not show the file.'];
                 continue;
             }
-            $ok = in_array($code, [403, 404], true);
+            $ok = $result === 'blocked';
             $out[] = ['status' => $ok ? 'ok' : 'fail', 'label' => "Protected: $label",
                 'message' => $ok ? "Blocked ($code)." : "Answered $code — this file can be downloaded. Make sure the .htaccess files were uploaded and that your host allows them (AllowOverride), or point the domain at the public folder."];
         }
@@ -121,15 +123,38 @@ final class Installer
         return $out;
     }
 
-    private static function httpStatus(string $url): ?int
+    /**
+     * What an answer for a private file means: 'blocked', 'exposed' or 'unknown'.
+     * Before installation the app answers unknown addresses by redirecting to setup.php, so that is "blocked" too.
+     */
+    public static function judgeProbe(?int $code, string $location = ''): string
+    {
+        if (in_array($code, [403, 404], true)) {
+            return 'blocked';
+        }
+        if ($code !== null && $code >= 300 && $code < 400 && str_ends_with((string) parse_url($location, PHP_URL_PATH), '/setup.php')) {
+            return 'blocked';
+        }
+        return $code !== null && $code >= 200 && $code < 300 ? 'exposed' : 'unknown';
+    }
+
+    /** @return array{0:?int,1:string} status code and Location header of the first answer */
+    private static function httpStatus(string $url): array
     {
         $ctx = stream_context_create(['http' => ['method' => 'GET', 'timeout' => 4, 'ignore_errors' => true, 'follow_location' => 0],
             'ssl' => ['verify_peer' => !self::devMode(), 'verify_peer_name' => !self::devMode()]]);
         $h = @get_headers($url, false, $ctx);
         if (!$h || !preg_match('#^HTTP/\S+\s+(\d{3})#', (string) $h[0], $m)) {
-            return null;
+            return [null, ''];
         }
-        return (int) $m[1];
+        $location = '';
+        foreach ($h as $line) {
+            if (is_string($line) && stripos($line, 'Location:') === 0) {
+                $location = trim(substr($line, 9));
+                break;
+            }
+        }
+        return [(int) $m[1], $location];
     }
 
     /** Try a database connection. @return array{ok:bool,message:string,status?:string} */

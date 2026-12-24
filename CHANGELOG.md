@@ -21,6 +21,10 @@ First public release. Versions before this one were not published.
   person who looks after the site.
 - `NOTICES` is now `THIRD_PARTY_NOTICES.md`.
 
+### Fixed
+- The installer could report private files as downloadable, and refuse to continue, when the server had only answered with
+  a redirect.
+
 ## [2.0.7] - 2026-12-24
 
 ### Fixed

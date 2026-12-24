@@ -357,6 +357,10 @@ for ($i = 0; $i < 50; $i++) {
 }
 check('admin path rules', !\SPM\Install\Installer::validAdminPath('admin') && !\SPM\Install\Installer::validAdminPath('manage-abcdefghijk')
     && \SPM\Install\Installer::validAdminPath('manage-abc7defghij'));
+$judge = [\SPM\Install\Installer::class, 'judgeProbe'];
+check('private file probe: blocked', $judge(403) === 'blocked' && $judge(404) === 'blocked' && $judge(302, '/sub/setup.php') === 'blocked');
+check('private file probe: exposed or unknown', $judge(200) === 'exposed' && $judge(null) === 'unknown'
+    && $judge(301, 'https://www.example.org/config/protection-test.txt') === 'unknown' && $judge(500) === 'unknown');
 check('agreement hash stable', \SPM\Install\Agreement::hash() === \SPM\Install\Agreement::hash() && strlen(\SPM\Install\Agreement::hash()) === 64);
 check('disclaimer has ward', str_contains(Settings::disclaimer(), Settings::get('ward_name')) && !str_contains(Settings::disclaimer(), '{ward}'));
 
