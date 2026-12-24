@@ -1,4 +1,5 @@
-<?php use SPM\Install\Agreement; ?>
+<?php /* Installer step: agreement. */
+use SPM\Install\Agreement; ?>
 <h1>Before you install</h1>
 <p>Please read and accept these terms. Installation cannot continue without them.</p>
 <div class="agreement">

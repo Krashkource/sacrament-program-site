@@ -44,7 +44,7 @@ final class Settings
         'level_name_3' => 'Administrator',
         'level_name_2' => 'Bishopric',
         'level_name_1' => 'Program Helper',
-        'copyright_name' => '',
+        'copyright_name' => '', // the site Owner's name, shown on the About page (historic key name)
         'schema_version' => '0',
         'background_set' => '0',           // which built-in background set this site has registered
     ];

@@ -1,5 +1,8 @@
 <?php
-// Writes QR PNGs for a set of texts (all versions 1-10, all levels) for an independent decoder to check.
+/**
+ * Writes QR code PNGs (versions 1-10, all error-correction levels) so an independent decoder can check them.
+ * Run:  php tests/qr_roundtrip.php OUTPUT_FOLDER
+ */
 require __DIR__ . '/../app/bootstrap.php';
 use SPM\Export\QrCode;
 $out = $argv[1];

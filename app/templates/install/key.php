@@ -1,3 +1,4 @@
+<?php /* Installer step: setup key. */ ?>
 <h1>Setup key</h1>
 <p>To prove you manage this website's files, open this file with your host's file manager (or FTP) and copy the key inside it:</p>
 <p><code>storage/setup-key.txt</code></p>

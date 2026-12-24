@@ -1,4 +1,5 @@
-<?php use SPM\Core\Settings; ?>
+<?php /* Admin sign-in form. */
+use SPM\Core\Settings; ?>
 <div class="panel narrow">
   <h1>Sign in</h1>
   <p class="muted"><?= e(Settings::get('site_title')) ?></p>

@@ -1,4 +1,5 @@
-<?php $f = $S['owner_form'] ?? []; ?>
+<?php /* Installer step: Owner account. */
+$f = $S['owner_form'] ?? []; ?>
 <h1>Owner account</h1>
 <p>This is the main site administrator. The Owner's name is shown on the site's About page. There is exactly one Owner; ownership can be handed on later.</p>
 <form method="post" class="stack">

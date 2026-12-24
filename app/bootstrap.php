@@ -5,6 +5,8 @@
  * Loads the autoloader, configuration and error handling. Included by public/index.php,
  * public/setup.php and the test runner. Nothing here produces output.
  *
+ * "SPM" (sacrament program manager) is the short prefix used in the code for namespaces and constants.
+ *
  * @package SPM (sacrament-program-site)
  */
 

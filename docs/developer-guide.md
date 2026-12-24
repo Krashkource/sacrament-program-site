@@ -11,6 +11,7 @@
 ## Layout
 
 ```
+.htaccess              sends every request into public/ when the domain points at the project folder
 app/
   bootstrap.php        constants, autoloader (namespace SPM\ → app/src), error logging
   routes.php           every URL the app answers
@@ -26,13 +27,23 @@ app/
     Install/           Installer, Agreement, Versions (supported PHP/DB versions)
     Mail/              Mailer (PHP mail or built-in SMTP client)
   templates/           public/, admin/, pdf/, install/, partials/ (sheet.php is shared by web and PDF)
-config/                config.php (written by the installer), installed.lock
-storage/               uploads/, backgrounds/, archive/, cache/, logs/
-lib/dompdf/            Dompdf 3.1.6 packaged release
-public/                index.php, setup.php, assets/
-tools/                 dev-router.php, reset-account.php
-tests/                 run.php (unit), qr_roundtrip.php
-docs/                  guides and docs/uml/*.md (Mermaid)
+config/                config.php and installed.lock (written by the installer, never committed)
+storage/               data written by the running site, never committed:
+  uploads/             announcement photos
+  backgrounds/         backgrounds added in Settings
+  archive/             older program PDFs that were imported
+  cache/               generated PDFs, faded backgrounds and font data; safe to empty
+  logs/                PHP errors
+lib/dompdf/            Dompdf 3.1.6 packaged release (unmodified)
+licenses/              license texts for components that do not include their own
+public/                the only web-facing folder
+  index.php            front controller
+  setup.php            installer; answers 404 once installed
+  assets/              css/, js/, img/, backgrounds/, vendor/ (Quill)
+tools/                 dev-router.php (local server), reset-account.php (locked-out Owner)
+tests/                 run.php (automated tests), qr_roundtrip.php (QR images to check by hand)
+docs/                  guides, uml/ (Mermaid diagrams), images/ (README screenshots)
+.github/               automatic tests, release workflow, issue and pull request forms
 ```
 
 ## Running locally

@@ -1,4 +1,5 @@
-<?php $s = $S['site'] ?? []; $v = static fn (string $k, string $d = ''): string => e((string) ($s[$k] ?? $d)); ?>
+<?php /* Installer step: site details. */
+$s = $S['site'] ?? []; $v = static fn (string $k, string $d = ''): string => e((string) ($s[$k] ?? $d)); ?>
 <h1>Your ward</h1>
 <?php if (!empty($S['db_message'])): ?><div class="flash ok">Database connected. <?= e($S['db_message']) ?></div><?php endif; ?>
 <form method="post" class="stack">

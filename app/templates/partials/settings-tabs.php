@@ -1,4 +1,5 @@
-<?php use SPM\Auth\Auth; ?>
+<?php /* Tabs shown on every Settings page. */
+use SPM\Auth\Auth; ?>
 <nav class="tabs" aria-label="Settings">
   <a href="<?= e(admin_url('settings')) ?>"<?= $tab === 'site' ? ' aria-current="page"' : '' ?>>Site</a>
   <?php if (Auth::can('email.manage')): ?><a href="<?= e(admin_url('settings/email')) ?>"<?= $tab === 'email' ? ' aria-current="page"' : '' ?>>Email</a><?php endif; ?>

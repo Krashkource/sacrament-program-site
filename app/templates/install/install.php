@@ -1,4 +1,5 @@
-<?php $site = $S['site'] ?? []; ?>
+<?php /* Installer step: confirm and install. */
+$site = $S['site'] ?? []; ?>
 <h1>Ready to install</h1>
 <table class="tbl">
   <tr><td>Agreement accepted by</td><td><?= e($S['agreement']['name'] ?? '') ?></td></tr>

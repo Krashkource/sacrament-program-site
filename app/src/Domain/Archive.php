@@ -7,7 +7,7 @@ use SPM\Core\Clock;
 use SPM\Core\Db;
 
 /**
- * Read-only archive of program PDFs from the previous version of the site.
+ * Read-only archive of older program PDFs imported by the Owner.
  * Listed with past programs and governed by the same "show past programs" setting.
  */
 final class Archive
@@ -29,7 +29,7 @@ final class Archive
     }
 
     /**
-     * Import real PDF files (checked by content) from a folder, e.g. the old site's folder.
+     * Import real PDF files (checked by content) from a folder, e.g. an older website's folder.
      * Dates come from file names starting with YYYY.MM.DD. Returns the number imported.
      */
     public static function importFolder(string $folder): int

@@ -20,6 +20,8 @@ First public release. Versions before this one were not published.
 - The About page credits the software's author and links to the source. The site's Owner is named separately, as the
   person who looks after the site.
 - `NOTICES` is now `THIRD_PARTY_NOTICES.md`.
+- The installer's import step no longer refers to one particular older site.
+- Folder and file descriptions completed in the developer guide and the code.
 
 ### Fixed
 - The installer could report private files as downloadable, and refuse to continue, when the server had only answered with

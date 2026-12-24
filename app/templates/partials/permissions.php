@@ -1,4 +1,4 @@
-<?php
+<?php /* Table of what each account level may do. */
 use SPM\Auth\Roles;
 $rows = [
     'Create and edit draft programs and announcements' => Roles::HELPER,

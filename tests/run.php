@@ -1,7 +1,7 @@
 <?php
 /**
  * Automated tests. Run:  php tests/run.php
- * Uses an in-memory SQLite database so no MariaDB server is needed.
+ * Uses an in-memory SQLite database by default; set SPM_TEST_DB=mysql to use a MariaDB or MySQL server.
  */
 declare(strict_types=1);
 

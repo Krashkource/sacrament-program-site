@@ -1,4 +1,5 @@
-<?php $f = $S['db_form'] ?? []; ?>
+<?php /* Installer step: database connection. */
+$f = $S['db_form'] ?? []; ?>
 <h1>Database</h1>
 <p>Create an empty MariaDB (12.3 LTS recommended) or MySQL (8.4 LTS) database and a user for it in your hosting panel, then enter the details here. Use a strong, unique password.</p>
 <form method="post" class="stack">
