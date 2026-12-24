@@ -16,6 +16,7 @@ First public release. Versions before this one were not published.
 - Full license texts for the DejaVu fonts and the GPL (`licenses/`).
 
 ### Changed
+- The announcement editor reminds people not to paste hymn or song lyrics without permission.
 - The software is now called **sacrament-program-site**.
 - The About page credits the software's author and links to the source. The site's Owner is named separately, as the
   person who looks after the site.

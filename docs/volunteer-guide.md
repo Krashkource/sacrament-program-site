@@ -61,6 +61,8 @@ In the editor:
 At the bottom of the editor: type a title and click **Add announcement**, then write the text.
 You can use bold, italic, underline, lists, links and centering.
 
+- **Lyrics and other people's writing**: do not paste hymn or song lyrics, poems or articles unless you have permission.
+  Hymn titles and numbers are fine.
 - **Photo**: one JPEG or PNG per announcement (up to 10 MB), shown below the text.
   **Only upload photos of people who have given their direct consent. For children, get a parent's or guardian's consent.**
   Photos are resized and all hidden information (like the location where the photo was taken) is removed.

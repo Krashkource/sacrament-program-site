@@ -132,6 +132,7 @@ $dis = $canEdit ? '' : ' disabled';
     </div>
     <div class="quill-wrap"><div class="quill" data-quill<?= $canEdit ? '' : ' data-readonly' ?>><?= $a['body_html'] ?></div></div>
     <input type="hidden" name="body_html" value="<?= e($a['body_html']) ?>">
+    <?php if ($canEdit): ?><p class="muted small">Please do not paste hymn or song lyrics, or other people's writing, unless you have permission. Hymn titles and numbers are fine.</p><?php endif; ?>
     <div class="grid2">
       <label>Also show on later programs until (optional)
         <input type="date" name="show_until" value="<?= e($a['show_until'] ?? '') ?>"<?= $dis ?>></label>
