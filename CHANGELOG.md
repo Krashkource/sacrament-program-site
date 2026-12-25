@@ -6,6 +6,12 @@ All notable changes are listed here, newest first. The format follows
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-24
+
+### Fixed
+- On wide screens, the tops of the two temple pictures and the meetinghouse steeple were cut off. The evening
+  spire now stands beside the program instead of behind it.
+
 ## [2.1.0] - 2026-12-24
 
 First public release. Versions before this one were not published.

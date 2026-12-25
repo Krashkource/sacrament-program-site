@@ -361,6 +361,9 @@ $judge = [\SPM\Install\Installer::class, 'judgeProbe'];
 check('private file probe: blocked', $judge(403) === 'blocked' && $judge(404) === 'blocked' && $judge(302, '/sub/setup.php') === 'blocked');
 check('private file probe: exposed or unknown', $judge(200) === 'exposed' && $judge(null) === 'unknown'
     && $judge(301, 'https://www.example.org/config/protection-test.txt') === 'unknown' && $judge(500) === 'unknown');
+$frame = fn (string $n, string $src = 'builtin') => \SPM\Domain\Backgrounds::framing(['name' => $n, 'source' => $src]);
+check('tall subjects keep their top', $frame('temple-spire-evening')[0] === 'left top' && $frame('temple-sunrise')[0] === 'center top' && $frame('meetinghouse-spring')[0] === 'center top');
+check('other backgrounds stay centered', $frame('olive-branch') === ['center', 'cover'] && $frame('temple-sunrise', 'upload') === ['center', 'cover']);
 check('agreement hash stable', \SPM\Install\Agreement::hash() === \SPM\Install\Agreement::hash() && strlen(\SPM\Install\Agreement::hash()) === 64);
 check('disclaimer has ward', str_contains(Settings::disclaimer(), Settings::get('ward_name')) && !str_contains(Settings::disclaimer(), '{ward}'));
 

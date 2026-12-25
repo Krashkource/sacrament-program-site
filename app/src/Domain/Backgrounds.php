@@ -27,6 +27,15 @@ final class Backgrounds
         'wheat-sunset' => 'Wheat at sunset',
         'meetinghouse-spring' => 'Meetinghouse in spring',
     ];
+    /**
+     * How wide screens frame built-in pictures whose subject reaches the top edge: [position, size].
+     * The evening spire is enlarged and moved right so its top is clear of the title and the panel.
+     */
+    private const FRAMING = [
+        'temple-sunrise' => ['center top', 'cover'],
+        'temple-spire-evening' => ['left top', '140% auto'],
+        'meetinghouse-spring' => ['center top', 'cover'],
+    ];
     /** Raise this when BUILT_IN changes, so existing sites register the new set by themselves. */
     public const SET_VERSION = '2';
 
@@ -58,6 +67,12 @@ final class Backgrounds
             'builtin' => SPM_ROOT . '/public/assets/backgrounds/' . $bg['name'] . $suffix,
             default => self::storageDir() . '/' . $bg['name'] . $suffix,
         };
+    }
+
+    /** CSS [background-position, background-size] that keep the subject in view on wide screens. */
+    public static function framing(array $bg): array
+    {
+        return ($bg['source'] === 'builtin' ? self::FRAMING[$bg['name']] ?? null : null) ?? ['center', 'cover'];
     }
 
     /** Public URL of the landscape (screen) version, or the portrait (print) version. */

@@ -9,7 +9,7 @@
 [hidden] { display: none !important; }
 html, body { margin: 0; min-height: 100%; }
 body {
-  color: var(--ink); background: #d9d3c7 var(--bg-wide, none) center / cover no-repeat fixed;
+  color: var(--ink); background: #d9d3c7 var(--bg-wide, none) var(--bg-pos, center) / var(--bg-size, cover) no-repeat fixed;
   display: flex; flex-direction: column; min-height: 100vh; padding-bottom: var(--foot-h);
 }
 a { color: var(--accent); }
@@ -134,7 +134,7 @@ table.list th { font-family: system-ui, sans-serif; font-size: .8rem; text-trans
 @media (max-width: 640px) {
   :root { --foot-h: 0px; }
   .site-foot { position: static; font-size: .88rem; }
-  body { background-attachment: scroll; background-position: center top; }
+  body { background-attachment: scroll; background-position: center top; background-size: cover; }
   .site-nav .long { display: none; }
   .site-nav .short { display: inline; }
   .site-nav { flex-wrap: nowrap; }
@@ -151,7 +151,7 @@ table.list th { font-family: system-ui, sans-serif; font-size: .8rem; text-trans
   .sheet { overflow-wrap: anywhere; }
 }
 /* Portrait screens (phones, upright tablets) use the portrait version of the art. */
-@media (orientation: portrait) { body { background-image: var(--bg-tall, none); } }
+@media (orientation: portrait) { body { background-image: var(--bg-tall, none); background-position: center top; background-size: cover; } }
 @media (prefers-reduced-transparency: reduce) { .panel, .site-foot, .btn { backdrop-filter: none; background: rgba(255, 255, 255, .92); } }
 @media print {
   .site-head, .site-foot, .program-tools, .preview-note, .skip { display: none !important; }

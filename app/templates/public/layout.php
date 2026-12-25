@@ -22,7 +22,7 @@ $mapUrl = Settings::mapUrl();
 <link rel="stylesheet" href="<?= e(asset('css/site.css')) ?>">
 <link rel="icon" href="<?= e(asset('img/icon.svg')) ?>" type="image/svg+xml">
 </head>
-<body<?php if ($bgRow): ?> style="--bg-wide:url('<?= e(Backgrounds::url($bgRow)) ?>');--bg-tall:url('<?= e(Backgrounds::url($bgRow, true)) ?>')"<?php endif; ?>>
+<body<?php if ($bgRow): ?> style="--bg-wide:url('<?= e(Backgrounds::url($bgRow)) ?>');--bg-tall:url('<?= e(Backgrounds::url($bgRow, true)) ?>');--bg-pos:<?= e(Backgrounds::framing($bgRow)[0]) ?>;--bg-size:<?= e(Backgrounds::framing($bgRow)[1]) ?>"<?php endif; ?>>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <h1 class="site-title"><a href="<?= e(url('/')) ?>"><?= e($siteTitle) ?></a></h1>

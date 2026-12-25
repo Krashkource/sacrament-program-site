@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 define('SPM_ROOT', dirname(__DIR__));
 define('SPM_APP', __DIR__);
-define('SPM_VERSION', '2.1.0');
+define('SPM_VERSION', '2.1.1');
 /** Product name and copyright holder, shown in the footer, installer and About page. */
 define('SPM_NAME', 'sacrament-program-site');
 define('SPM_AUTHOR', 'Jake Bradley');
