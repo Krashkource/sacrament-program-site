@@ -1,6 +1,5 @@
 <?php
 /** @var array $counts @var int $callingCount @var list<array> $archive */
-use SPM\Auth\Roles;
 use SPM\Core\Settings;
 use SPM\Domain\Hymns;
 ?>

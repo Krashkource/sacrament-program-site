@@ -74,7 +74,7 @@ Then:
 - **Settings → Email**: choose PHP mail or an SMTP server, and send a test email. Email is needed for
   email sign-in codes and new-account messages.
 - **Accounts**: add the bishopric and program helpers. Each gets a temporary password.
-- **Settings → Site**: check the text, the recitation title and which pages to show.
+- **Settings → Site**: check the text, the time zone, the recitation title and which pages to show.
 
 ## Optional extra password for the admin area
 

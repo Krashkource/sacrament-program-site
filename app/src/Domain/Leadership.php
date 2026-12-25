@@ -15,7 +15,12 @@ use SPM\Core\Settings;
  */
 final class Leadership
 {
-    public const UNITS = ['ward' => 'Ward', 'stake' => 'Stake'];
+    /** The unit settings from a form. Districts have only branches. */
+    public static function unitSettings(string $unit, string $parent): array
+    {
+        $parent = $parent === 'district' ? 'district' : 'stake';
+        return ['parent_type' => $parent, 'unit_type' => $unit === 'branch' || $parent === 'district' ? 'branch' : 'ward'];
+    }
 
     /** The local unit is a branch (it may belong to a stake or a district). */
     public static function isBranch(): bool

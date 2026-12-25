@@ -26,17 +26,32 @@ final class Users
         return Db::get()->one('SELECT * FROM users WHERE id = :id', ['id' => $id]);
     }
 
-    public static function create(string $name, string $email, int $level, string $tempPassword, int $actorLevel): int
+    /** A valid, lowercase email that no other account uses. */
+    public static function cleanEmail(string $email, int $exceptId = 0): string
     {
         $email = mb_strtolower(trim($email));
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new \DomainException('Enter a valid email address.');
         }
+        if (Db::get()->one('SELECT id FROM users WHERE email = :e AND id <> :id', ['e' => $email, 'id' => $exceptId])) {
+            throw new \DomainException('Another account already uses that email.');
+        }
+        return $email;
+    }
+
+    private static function requireManageable(int $id, array $actor): void
+    {
+        $u = self::find($id) ?? throw new \DomainException('Account not found.');
+        if (!Roles::canManage((int) $actor['level'], (int) $u['level'])) {
+            throw new \DomainException('You cannot reset that account.');
+        }
+    }
+
+    public static function create(string $name, string $email, int $level, string $tempPassword, int $actorLevel): int
+    {
+        $email = self::cleanEmail($email);
         if (!Roles::canManage($actorLevel, $level)) {
             throw new \DomainException('You cannot create an account at that level.');
-        }
-        if (Db::get()->one('SELECT id FROM users WHERE email = :e', ['e' => $email])) {
-            throw new \DomainException('An account with that email already exists.');
         }
         $now = Clock::utc();
         return Db::get()->insert('users', [
@@ -63,14 +78,7 @@ final class Users
         if (!Roles::canManage($actorLevel, (int) $u['level']) || !Roles::canManage($actorLevel, $level)) {
             throw new \DomainException('You cannot change that account.');
         }
-        $email = mb_strtolower(trim($email));
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new \DomainException('Enter a valid email address.');
-        }
-        $dup = Db::get()->one('SELECT id FROM users WHERE email = :e AND id <> :id', ['e' => $email, 'id' => $id]);
-        if ($dup) {
-            throw new \DomainException('Another account already uses that email.');
-        }
+        $email = self::cleanEmail($email, $id);
         Db::get()->update('users', [
             'name' => mb_substr(trim($name), 0, 120), 'email' => $email, 'level' => $level, 'active' => $active ? 1 : 0,
             'updated_at' => Clock::utc(),
@@ -83,10 +91,7 @@ final class Users
     /** Set a temporary password the person must change at next sign-in. */
     public static function resetPassword(int $id, string $tempPassword, array $actor): void
     {
-        $u = self::find($id) ?? throw new \DomainException('Account not found.');
-        if (!Roles::canManage((int) $actor['level'], (int) $u['level'])) {
-            throw new \DomainException('You cannot reset that account.');
-        }
+        self::requireManageable($id, $actor);
         Db::get()->update('users', ['password_hash' => password_hash($tempPassword, PASSWORD_DEFAULT), 'must_change_password' => 1,
             'updated_at' => Clock::utc()], 'id = :id', ['id' => $id]);
         Session::endAllFor($id);
@@ -95,10 +100,13 @@ final class Users
     /** Clear someone's MFA so they set it up again at next sign-in. */
     public static function resetMfa(int $id, array $actor): void
     {
-        $u = self::find($id) ?? throw new \DomainException('Account not found.');
-        if (!Roles::canManage((int) $actor['level'], (int) $u['level'])) {
-            throw new \DomainException('You cannot reset that account.');
-        }
+        self::requireManageable($id, $actor);
+        self::clearMfa($id);
+    }
+
+    /** Remove the second step and recovery codes, and sign the account out everywhere. */
+    public static function clearMfa(int $id): void
+    {
         $db = Db::get();
         $db->update('users', ['mfa_method' => null, 'mfa_secret' => null, 'mfa_confirmed_at' => null, 'totp_last_step' => null,
             'updated_at' => Clock::utc()], 'id = :id', ['id' => $id]);

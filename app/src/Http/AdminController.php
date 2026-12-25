@@ -28,9 +28,6 @@ final class AdminController extends Controller
         }
         $u = self::requireUser($req);
         $today = Clock::today();
-        $programs = Programs::all();
-        $upcoming = array_values(array_filter($programs, static fn ($p) => $p['meeting_date'] >= $today));
-        usort($upcoming, static fn ($a, $b) => strcmp($a['meeting_date'], $b['meeting_date']));
         $warnings = [];
         if (Auth::can('settings.technical')) {
             $php = Versions::checkPhp(PHP_VERSION, $today);
@@ -51,9 +48,9 @@ final class AdminController extends Controller
         self::admin('admin/dashboard', [
             'title' => 'Dashboard',
             'current' => Programs::current(),
-            'upcoming' => array_slice($upcoming, 0, 6),
+            'upcoming' => Programs::upcoming($today, 6),
             'warnings' => $warnings,
-            'nextSunday' => self::nextSunday($today),
+            'nextSunday' => Programs::nextSunday($today),
             'nav' => 'dashboard',
         ]);
     }
@@ -65,12 +62,5 @@ final class AdminController extends Controller
         $rows = Audit::recent(101, ($page - 1) * 100);
         self::admin('admin/audit', ['title' => 'Activity log', 'rows' => array_slice($rows, 0, 100), 'page' => $page,
             'more' => count($rows) > 100, 'nav' => 'audit']);
-    }
-
-    public static function nextSunday(string $today): string
-    {
-        $d = new \DateTimeImmutable($today);
-        $w = (int) $d->format('w');
-        return $d->modify('+' . ($w === 0 ? 0 : 7 - $w) . ' days')->format('Y-m-d');
     }
 }

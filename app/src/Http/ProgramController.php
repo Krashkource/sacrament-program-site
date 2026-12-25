@@ -10,12 +10,10 @@ use SPM\Core\Clock;
 use SPM\Core\Db;
 use SPM\Core\Request;
 use SPM\Core\Response;
-use SPM\Core\Session;
 use SPM\Domain\Announcements;
 use SPM\Domain\Backgrounds;
 use SPM\Domain\Hymns;
 use SPM\Domain\Programs;
-use SPM\Export\ProgramPdf;
 
 /**
  * Programs: list, create, the editor, publishing workflow, preview/PDF, and announcements.
@@ -30,16 +28,15 @@ final class ProgramController extends Controller
         self::requireUser($req, 'programs.edit');
         $today = Clock::today();
         $all = Programs::all();
-        $upcoming = array_values(array_filter($all, static fn ($p) => $p['meeting_date'] >= $today));
-        usort($upcoming, static fn ($a, $b) => strcmp($a['meeting_date'], $b['meeting_date']));
+        // Programs come newest first; upcoming ones are listed soonest first.
+        $upcoming = array_reverse(array_filter($all, static fn ($p) => $p['meeting_date'] >= $today));
         $past = array_values(array_filter($all, static fn ($p) => $p['meeting_date'] < $today));
-        usort($past, static fn ($a, $b) => strcmp($b['meeting_date'], $a['meeting_date']));
         $taken = $req->get('taken');
         self::admin('admin/programs', [
             'title' => 'Programs', 'nav' => 'programs', 'upcoming' => $upcoming, 'past' => $past,
             'taken' => is_numeric($taken) ? Programs::find((int) $taken) : null,
             'suggestDate' => self::suggestDate($all, $today),
-            'latest' => $past[0] ?? ($upcoming ? end($upcoming) : null),
+            'latest' => $past[0] ?? $all[0] ?? null,
             'current' => Programs::current(),
         ]);
     }
@@ -72,37 +69,14 @@ final class ProgramController extends Controller
         if ($date === null) {
             self::back('programs', 'error', 'Choose a valid date.');
         }
-        $existing = Programs::findByDate($date);
-        if ($existing) {
-            Response::redirect(admin_url('programs?taken=' . $existing['id']));
-        }
-        $type = $req->str('type', 10);
-        $start = $req->str('start', 20);
-        $copyFrom = null;
-        if ($start === 'copy') {
-            $copyFrom = $req->int('copy_from') ?: null;
-            if ($copyFrom !== null && !Programs::find($copyFrom)) {
-                $copyFrom = null;
-            }
-        }
+        // A copied program keeps the source's layout but takes the type chosen here.
+        $source = $req->str('start', 20) === 'copy' ? Programs::find($req->int('copy_from')) : null;
+        $copyFrom = $source ? (int) $source['id'] : null;
         try {
-            $id = Programs::create($date, $type, (int) $u['id'], $copyFrom);
-        } catch (\DomainException $e) {
-            if ($e->getMessage() === 'date_taken') {
-                $existing = Programs::findByDate($date);
-                Response::redirect(admin_url('programs?taken=' . ($existing['id'] ?? '')));
-            }
-            self::back('programs', 'error', $e->getMessage());
-        } catch (\PDOException $e) {
-            if ((string) $e->getCode() !== '23000') {
-                throw $e;
-            }
-            $existing = Programs::findByDate($date); // someone else created it a moment ago
-            Response::redirect(admin_url('programs?taken=' . ($existing['id'] ?? '')));
-        }
-        // A copied program keeps the source's layout but takes the new date's type.
-        if ($copyFrom !== null) {
-            Programs::update($id, ['type' => isset(Programs::TYPES[$type]) ? $type : 'regular'], (int) $u['id']);
+            $id = Programs::create($date, $req->str('type', 10), (int) $u['id'], $copyFrom);
+        } catch (\DomainException | \PDOException $e) {
+            $existing = Programs::findByDate($date) ?? throw $e; // taken, perhaps by someone else a moment ago
+            Response::redirect(admin_url('programs?taken=' . $existing['id']));
         }
         Audit::log('program.create', $date, $copyFrom ? 'copied from #' . $copyFrom : null, $req);
         self::back('programs/' . $id, 'ok', 'Program created. Fill in the names and hymns, then save.');
@@ -110,8 +84,8 @@ final class ProgramController extends Controller
 
     public static function edit(Request $req, array $p): never
     {
-        $u = self::requireUser($req, 'programs.edit');
-        $program = Programs::find((int) $p['id']) ?? Response::notFound();
+        self::requireUser($req, 'programs.edit');
+        $program = self::programOr404($p);
         $hymns = [];
         foreach (array_keys(Hymns::BOOKS) as $book) {
             $map = [];
@@ -120,10 +94,6 @@ final class ProgramController extends Controller
             }
             $hymns[(string) $book] = (object) $map;
         }
-        $previous = Db::get()->one(
-            'SELECT id, meeting_date FROM programs WHERE meeting_date < :d ORDER BY meeting_date DESC',
-            ['d' => $program['meeting_date']]
-        );
         self::admin('admin/program-edit', [
             'title' => 'Edit program · ' . short_date($program['meeting_date']),
             'nav' => 'programs',
@@ -132,7 +102,7 @@ final class ProgramController extends Controller
             'announcements' => Announcements::forProgram((int) $program['id']),
             'hymns' => $hymns,
             'backgrounds' => Backgrounds::enabled(),
-            'previous' => $previous,
+            'previous' => Programs::previous($program['meeting_date']),
             'canEdit' => self::canEdit($program),
             'canPublish' => Auth::can('programs.publish'),
             'canDelete' => Auth::can('programs.delete'),
@@ -144,7 +114,7 @@ final class ProgramController extends Controller
     public static function save(Request $req, array $p): never
     {
         $u = self::requireUser($req, 'programs.edit');
-        $program = Programs::find((int) $p['id']) ?? Response::notFound();
+        $program = self::programOr404($p);
         self::guardEdit($program);
         $date = self::postDate($req, 'meeting_date');
         if ($date === null) {
@@ -152,8 +122,7 @@ final class ProgramController extends Controller
         }
         $other = Programs::findByDate($date);
         if ($other && (int) $other['id'] !== (int) $program['id']) {
-            Session::flash('error', 'Another program already uses ' . long_date($date) . '. Your changes were not saved.');
-            Response::redirect(admin_url('programs/' . $program['id']));
+            self::back('programs/' . $program['id'], 'error', 'Another program already uses ' . long_date($date) . '. Your changes were not saved.');
         }
         $items = json_decode((string) ($req->post['items_json'] ?? '[]'), true);
         if (!is_array($items)) {
@@ -176,8 +145,7 @@ final class ProgramController extends Controller
             Programs::saveItems((int) $program['id'], array_values(array_filter($items, 'is_array')));
         });
         Audit::log('program.save', $date, null, $req);
-        $next = $req->str('after', 10);
-        if ($next === 'preview') {
+        if ($req->str('after', 10) === 'preview') {
             Response::redirect(admin_url('programs/' . $program['id'] . '/preview'));
         }
         self::back('programs/' . $program['id'], 'ok', 'Saved.');
@@ -187,7 +155,7 @@ final class ProgramController extends Controller
     public static function status(Request $req, array $p): never
     {
         $u = self::requireUser($req, 'programs.edit');
-        $program = Programs::find((int) $p['id']) ?? Response::notFound();
+        $program = self::programOr404($p);
         $to = $req->str('to', 12);
         if (!isset(Programs::STATUSES[$to])) {
             Response::notFound();
@@ -211,7 +179,7 @@ final class ProgramController extends Controller
     public static function delete(Request $req, array $p): never
     {
         self::requireUser($req, 'programs.delete');
-        $program = Programs::find((int) $p['id']) ?? Response::notFound();
+        $program = self::programOr404($p);
         if ($req->str('confirm', 20) !== $program['meeting_date']) {
             self::back('programs/' . $program['id'], 'error', 'Type the date shown to confirm deleting this program.');
         }
@@ -223,22 +191,15 @@ final class ProgramController extends Controller
     public static function preview(Request $req, array $p): never
     {
         self::requireUser($req, 'programs.edit');
-        $program = Programs::find((int) $p['id']) ?? Response::notFound();
-        self::page('public/program', [
-            'title' => 'Preview · ' . long_date($program['meeting_date']),
-            'program' => $program,
-            'items' => Programs::items((int) $program['id']),
-            'announcements' => Announcements::shownOn($program),
-            'bg' => Programs::backgroundFor($program),
-            'preview' => ['back' => admin_url('programs/' . $program['id']), 'pdf' => admin_url('programs/' . $program['id'] . '/pdf')],
-        ], true);
+        $program = self::programOr404($p);
+        $editor = admin_url('programs/' . $program['id']);
+        self::programPage($program, true, ['back' => $editor, 'pdf' => $editor . '/pdf']);
     }
 
     public static function pdf(Request $req, array $p): never
     {
         self::requireUser($req, 'programs.edit');
-        $program = Programs::find((int) $p['id']) ?? Response::notFound();
-        PublicController::sendPdf(ProgramPdf::render($program), Programs::pdfName($program), true);
+        self::programDownload(self::programOr404($p));
     }
 
     // --- Announcements --------------------------------------------------------------------
@@ -246,7 +207,7 @@ final class ProgramController extends Controller
     public static function addAnnouncement(Request $req, array $p): never
     {
         self::requireUser($req, 'announcements.edit');
-        $program = Programs::find((int) $p['id']) ?? Response::notFound();
+        $program = self::programOr404($p);
         self::guardEdit($program);
         $title = $req->str('title', 200);
         $id = Announcements::create((int) $program['id'], $title !== '' ? $title : 'New announcement', '', null);
@@ -256,7 +217,7 @@ final class ProgramController extends Controller
     public static function copyAnnouncements(Request $req, array $p): never
     {
         self::requireUser($req, 'announcements.edit');
-        $program = Programs::find((int) $p['id']) ?? Response::notFound();
+        $program = self::programOr404($p);
         self::guardEdit($program);
         $from = Programs::find($req->int('from'));
         if (!$from) {
@@ -321,7 +282,12 @@ final class ProgramController extends Controller
 
     // --- Helpers --------------------------------------------------------------------------
 
-    /** @return array{0:array,1:array} */
+    private static function programOr404(array $p): array
+    {
+        return Programs::find((int) $p['id']) ?? Response::notFound();
+    }
+
+    /** @return array{0:array,1:array} The announcement and its program, checked for editing. */
     private static function announcement(int $id): array
     {
         $a = Announcements::find($id) ?? Response::notFound();
@@ -351,7 +317,7 @@ final class ProgramController extends Controller
     private static function suggestDate(array $all, string $today): string
     {
         $used = array_flip(array_column($all, 'meeting_date'));
-        $d = new \DateTimeImmutable(AdminController::nextSunday($today));
+        $d = new \DateTimeImmutable(Programs::nextSunday($today));
         for ($i = 0; $i < 60 && isset($used[$d->format('Y-m-d')]); $i++) {
             $d = $d->modify('+7 days');
         }

@@ -4,12 +4,16 @@ declare(strict_types=1);
 namespace SPM\Http;
 
 use SPM\Auth\Auth;
+use SPM\Core\Config;
 use SPM\Core\Csrf;
 use SPM\Core\Request;
 use SPM\Core\Response;
 use SPM\Core\Session;
 use SPM\Core\Settings;
 use SPM\Core\View;
+use SPM\Domain\Announcements;
+use SPM\Domain\Programs;
+use SPM\Export\ProgramPdf;
 
 /**
  * Shared helpers for controllers: rendering, sign-in checks, permission checks.
@@ -17,18 +21,35 @@ use SPM\Core\View;
 abstract class Controller
 {
     /** Render a public page. */
-    protected static function page(string $template, array $vars = [], bool $noindex = false, int $cacheSeconds = 0): never
+    protected static function page(string $template, array $vars = [], bool $noindex = false): never
     {
-        Response::securityHeaders($cacheSeconds === 0);
+        Response::securityHeaders();
         header('Content-Type: text/html; charset=UTF-8');
-        if ($cacheSeconds > 0) {
-            header('Cache-Control: public, max-age=' . $cacheSeconds);
-        }
         if ($noindex) {
             header('X-Robots-Tag: noindex, nofollow');
         }
         echo View::render($template, $vars + ['noindex' => $noindex], 'public/layout');
         exit;
+    }
+
+    /** A program as a printed-looking page. $preview holds the editor's own links. */
+    protected static function programPage(array $program, bool $noindex, ?array $preview = null): never
+    {
+        self::page('public/program', [
+            'title' => ($preview ? 'Preview · ' : '') . long_date($program['meeting_date']),
+            'program' => $program,
+            'items' => Programs::items((int) $program['id']),
+            'announcements' => Announcements::shownOn($program),
+            'bg' => Programs::backgroundFor($program),
+            'nav' => $preview ? '' : 'programs',
+            'preview' => $preview,
+        ], $noindex);
+    }
+
+    /** Download a program's PDF, built from the latest saved data. */
+    protected static function programDownload(array $program): never
+    {
+        Response::download(ProgramPdf::render($program), 'application/pdf', Programs::pdfName($program));
     }
 
     /** Start the admin session (admin pages only). */
@@ -39,7 +60,7 @@ abstract class Controller
         $site = Settings::get('site_url');
         if (str_starts_with($site, 'https://') && !$req->isHttps()
             && strtolower((string) ($req->server['HTTP_X_FORWARDED_PROTO'] ?? '')) !== 'https') {
-            Response::redirect(rtrim($site, '/') . '/' . \SPM\Core\Config::adminPath() . '/');
+            Response::redirect(rtrim($site, '/') . '/' . Config::adminPath() . '/');
         }
         Session::start($req);
         header('X-Robots-Tag: noindex, nofollow');
@@ -93,7 +114,7 @@ abstract class Controller
     protected static function postDate(Request $req, string $key): ?string
     {
         $v = $req->str($key, 10);
-        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && \SPM\Domain\Programs::validDate($v) ? $v : null;
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && Programs::validDate($v) ? $v : null;
     }
 
     /** The uploaded file array for a field, or null when nothing was chosen. */

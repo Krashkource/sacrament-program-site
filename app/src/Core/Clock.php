@@ -7,23 +7,40 @@ use DateTimeImmutable;
 use DateTimeZone;
 
 /**
- * The current date and time in the site's time zone (default America/Denver).
+ * The current date and time in the site's time zone (Settings → Site).
  *
  * The server clock's zone is never used for "what day is it", so "Monday at midnight"
  * means midnight where the ward meets. Tests can freeze the clock with Clock::freeze().
  */
 final class Clock
 {
+    public const DEFAULT_ZONE = 'America/Denver';
+
     private static ?DateTimeImmutable $frozen = null;
 
     public static function zone(): DateTimeZone
     {
-        $name = Settings::get('timezone', 'America/Denver');
         try {
-            return new DateTimeZone($name);
+            return new DateTimeZone(Settings::get('timezone'));
         } catch (\Exception) {
-            return new DateTimeZone('America/Denver');
+            return new DateTimeZone(self::DEFAULT_ZONE);
         }
+    }
+
+    public static function isZone(string $name): bool
+    {
+        return in_array($name, DateTimeZone::listIdentifiers(), true);
+    }
+
+    /** Every time zone, grouped by region: ['Europe' => ['Europe/London' => 'London', ...], ...] */
+    public static function zonesByRegion(): array
+    {
+        $regions = [];
+        foreach (DateTimeZone::listIdentifiers() as $name) {
+            [$region, $place] = array_pad(explode('/', $name, 2), 2, null);
+            $regions[$place === null ? 'Other' : $region][$name] = str_replace(['_', '/'], [' ', ' – '], $place ?? $name);
+        }
+        return $regions;
     }
 
     public static function now(): DateTimeImmutable

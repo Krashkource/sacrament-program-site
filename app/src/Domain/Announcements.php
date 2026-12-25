@@ -14,6 +14,9 @@ use SPM\Core\Db;
  */
 final class Announcements
 {
+    /** Photo file names are random and never come from the person uploading. */
+    public const PHOTO_NAME = '/^[a-f0-9]{24}\.(jpg|png)$/';
+
     public static function uploadsDir(): string
     {
         return SPM_ROOT . '/storage/uploads';
@@ -163,26 +166,9 @@ final class Announcements
 
     private static function removeFile(string $file): void
     {
-        if (preg_match('/^[a-f0-9]{24}\.(jpg|png)$/', $file)) {
+        if (preg_match(self::PHOTO_NAME, $file)) {
             @unlink(self::uploadsDir() . '/' . $file);
             Db::get()->delete('media', 'file = :f', ['f' => $file]);
         }
-    }
-
-    /** Delete upload files that nothing refers to any more (routine cleanup). Returns count. */
-    public static function cleanupOrphans(): int
-    {
-        $db = Db::get();
-        $used = array_flip(array_column($db->all('SELECT photo FROM announcements WHERE photo IS NOT NULL'), 'photo'));
-        $n = 0;
-        foreach (glob(self::uploadsDir() . '/*.{jpg,png}', GLOB_BRACE) ?: [] as $path) {
-            $f = basename($path);
-            if (!isset($used[$f]) && filemtime($path) < time() - 3600) {
-                @unlink($path);
-                $db->delete('media', 'file = :f', ['f' => $f]);
-                $n++;
-            }
-        }
-        return $n;
     }
 }

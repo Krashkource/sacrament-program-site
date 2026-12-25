@@ -1,6 +1,5 @@
 <?php
 /** @var array $target @var bool $canManage @var array $assignable @var bool $canTransfer @var ?string $temp @var int $remaining */
-use SPM\Auth\Roles;
 ?>
 <p><a href="<?= e(admin_url('users')) ?>">&larr; Accounts</a></p>
 <h1><?= e($target['name']) ?></h1>

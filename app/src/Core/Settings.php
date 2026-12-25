@@ -24,7 +24,7 @@ final class Settings
         'print_disclaimer' => 'Not an official Church publication. Visit ChurchofJesusChrist.org.',
         'recitation_title' => 'The Family: A Proclamation to the World',
         'testimony_line' => 'Ward members and guests are invited to share their testimonies.',
-        'timezone' => 'America/Denver',
+        'timezone' => Clock::DEFAULT_ZONE,
         'unit_type' => 'ward',              // ward | branch (local unit)
         'parent_type' => 'stake',           // stake | district (a district has only branches)
         'show_missionaries' => '1',

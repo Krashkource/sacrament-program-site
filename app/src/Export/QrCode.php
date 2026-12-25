@@ -33,7 +33,6 @@ final class QrCode
     ];
     private const ALIGN = [1 => [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
     private const EC_BITS = ['L' => 1, 'M' => 0, 'Q' => 3, 'H' => 2];
-    private const REMAINDER = [1 => 0, 7, 7, 7, 7, 7, 0, 0, 0, 0];
 
     /** @var list<int> */
     private static array $exp = [];

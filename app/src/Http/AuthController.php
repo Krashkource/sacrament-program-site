@@ -36,12 +36,10 @@ final class AuthController extends Controller
         $email = $req->str('email', 190);
         $result = Auth::attemptPassword($email, is_string($req->post['password'] ?? null) ? $req->post['password'] : '', $req);
         if ($result === 'throttled') {
-            Session::flash('error', 'Too many sign-in attempts. Please wait 15 minutes and try again.');
-            Response::redirect(admin_url());
+            self::back('', 'error', 'Too many sign-in attempts. Please wait 15 minutes and try again.');
         }
         if ($result !== 'ok') {
-            Session::flash('error', self::GENERIC);
-            Response::redirect(admin_url());
+            self::back('', 'error', self::GENERIC);
         }
         $u = Auth::pendingUser();
         if (empty($u['mfa_confirmed_at'])) {
@@ -55,8 +53,7 @@ final class AuthController extends Controller
 
     public static function verifyForm(Request $req): never
     {
-        self::session($req);
-        $u = Auth::pendingUser() ?? self::expired();
+        $u = self::pending($req);
         if (empty($u['mfa_confirmed_at'])) {
             Response::redirect(admin_url('mfa-setup'));
         }
@@ -66,9 +63,7 @@ final class AuthController extends Controller
 
     public static function verify(Request $req): never
     {
-        self::session($req);
-        Csrf::check($req);
-        $u = Auth::pendingUser() ?? self::expired();
+        $u = self::pending($req);
         $attempt = Auth::beginAttempt((string) $u['email'], $req->ip()) ?? self::tooMany();
         $code = preg_replace('/[\s-]/', '', $req->str('code', 40));
         $mode = $req->str('mode', 10);
@@ -84,8 +79,7 @@ final class AuthController extends Controller
             $ok = Auth::verifyEmailCode($u, (string) $code);
         }
         if (!$ok) {
-            Session::flash('error', 'That code did not work. Try again.');
-            Response::redirect(admin_url('verify' . ($mode === 'recovery' ? '?mode=recovery' : '')));
+            self::back('verify' . ($mode === 'recovery' ? '?mode=recovery' : ''), 'error', 'That code did not work. Try again.');
         }
         Auth::attemptSucceeded($attempt);
         Auth::completeLogin($u);
@@ -99,23 +93,19 @@ final class AuthController extends Controller
     /** Resend the emailed code (at most once a minute). */
     public static function sendCode(Request $req): never
     {
-        self::session($req);
-        Csrf::check($req);
-        $u = Auth::pendingUser() ?? self::expired();
+        $u = self::pending($req);
         $last = (int) ($_SESSION['code_sent_at'] ?? 0);
         if ($u['mfa_method'] === 'email' && time() - $last >= 60) {
             $_SESSION['code_sent_at'] = time();
             Auth::sendEmailCode($u);
         }
-        Session::flash('info', 'If your account uses email codes, a new code is on its way.');
-        Response::redirect(admin_url('verify'));
+        self::back('verify', 'info', 'If your account uses email codes, a new code is on its way.');
     }
 
     /** First-time (or reset) MFA setup, right after the password step. */
     public static function setupForm(Request $req): never
     {
-        self::session($req);
-        $u = Auth::pendingUser() ?? self::expired();
+        $u = self::pending($req);
         if (!empty($u['mfa_confirmed_at'])) {
             Response::redirect(admin_url('verify'));
         }
@@ -137,9 +127,7 @@ final class AuthController extends Controller
 
     public static function setup(Request $req): never
     {
-        self::session($req);
-        Csrf::check($req);
-        $u = Auth::pendingUser() ?? self::expired();
+        $u = self::pending($req);
         if (!empty($u['mfa_confirmed_at'])) {
             Response::redirect(admin_url('verify'));
         }
@@ -150,8 +138,7 @@ final class AuthController extends Controller
                 $_SESSION['email_setup_sent'] = time();
                 Auth::sendEmailCode($u, 'setup');
             }
-            Session::flash('info', 'A new code is on its way.');
-            Response::redirect(admin_url('mfa-setup?method=email'));
+            self::back('mfa-setup?method=email', 'info', 'A new code is on its way.');
         }
         $attempt = Auth::beginAttempt((string) $u['email'], $req->ip()) ?? self::tooMany();
         $data = null;
@@ -166,8 +153,7 @@ final class AuthController extends Controller
             }
         }
         if ($data === null) {
-            Session::flash('error', 'That code did not work. Try again.');
-            Response::redirect(admin_url('mfa-setup?method=' . ($method === 'email' ? 'email' : 'totp')));
+            self::back('mfa-setup?method=' . ($method === 'email' ? 'email' : 'totp'), 'error', 'That code did not work. Try again.');
         }
         Auth::attemptSucceeded($attempt);
         $data['mfa_confirmed_at'] = Clock::utc();
@@ -205,18 +191,21 @@ final class AuthController extends Controller
         Response::redirect(admin_url());
     }
 
+    /** The person who has passed the password step but not yet the second one. */
+    private static function pending(Request $req): array
+    {
+        self::session($req);
+        if ($req->isPost()) {
+            Csrf::check($req);
+        }
+        return Auth::pendingUser() ?? self::back('', 'info', 'Please sign in again.');
+    }
+
     private static function tooMany(): never
     {
         $_SESSION = [];
         Session::regenerate();
         $_SESSION['_last'] = time();
-        Session::flash('error', 'Too many attempts. Please wait 15 minutes and sign in again.');
-        Response::redirect(admin_url());
-    }
-
-    private static function expired(): never
-    {
-        Session::flash('info', 'Please sign in again.');
-        Response::redirect(admin_url());
+        self::back('', 'error', 'Too many attempts. Please wait 15 minutes and sign in again.');
     }
 }

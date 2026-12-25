@@ -104,8 +104,10 @@ final class Request
         return ($https !== '' && strtolower((string) $https) !== 'off') || (string) ($server['SERVER_PORT'] ?? '') === '443';
     }
 
-    public function userAgent(): string
+    /** This site's address as seen by this request, without a trailing slash. */
+    public function siteAddress(): string
     {
-        return substr((string) ($this->server['HTTP_USER_AGENT'] ?? ''), 0, 255);
+        $host = preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', (string) ($this->server['HTTP_HOST'] ?? 'localhost'));
+        return ($this->isHttps() ? 'https' : 'http') . '://' . $host . self::basePath();
     }
 }

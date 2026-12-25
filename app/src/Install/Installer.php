@@ -149,7 +149,7 @@ final class Installer
         }
         $location = '';
         foreach ($h as $line) {
-            if (is_string($line) && stripos($line, 'Location:') === 0) {
+            if (stripos($line, 'Location:') === 0) {
                 $location = trim(substr($line, 9));
                 break;
             }

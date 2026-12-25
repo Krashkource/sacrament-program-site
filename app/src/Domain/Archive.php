@@ -5,6 +5,7 @@ namespace SPM\Domain;
 
 use SPM\Core\Clock;
 use SPM\Core\Db;
+use SPM\Core\Settings;
 
 /**
  * Read-only archive of older program PDFs imported by the Owner.
@@ -29,7 +30,7 @@ final class Archive
     }
 
     /**
-     * Import real PDF files (checked by content) from a folder, e.g. an older website's folder.
+     * Import real PDF files from a folder, e.g. an older website's folder.
      * Dates come from file names starting with YYYY.MM.DD. Returns the number imported.
      */
     public static function importFolder(string $folder): int
@@ -40,14 +41,12 @@ final class Archive
             if ($name[0] === '.' || is_link($path) || !is_file($path) || strcasecmp(pathinfo($name, PATHINFO_EXTENSION), 'pdf') !== 0) {
                 continue;
             }
-            if (!str_contains((string) file_get_contents($path, false, null, 0, 1024), '%PDF-')) {
-                continue;
-            }
             $n += self::importFile($path, $name) ? 1 : 0;
         }
         return $n;
     }
 
+    /** Import one file if its contents are really a PDF. */
     public static function importFile(string $path, string $originalName): bool
     {
         if (!str_contains((string) file_get_contents($path, false, null, 0, 1024), '%PDF-')) {
@@ -71,14 +70,16 @@ final class Archive
         return true;
     }
 
-    /** Archive entries the public may see (dated in the past; respects the past-programs setting). @return list<array> */
+    /** May the public see this entry? (Dated in the past; respects the past-programs setting.) */
+    public static function isPublic(array $row): bool
+    {
+        return $row['meeting_date'] && $row['meeting_date'] < Clock::today() && Settings::bool('show_past_programs');
+    }
+
+    /** @return list<array> */
     public static function publicList(): array
     {
-        if (!\SPM\Core\Settings::bool('show_past_programs')) {
-            return [];
-        }
-        $today = Clock::today();
-        return array_values(array_filter(self::all(), static fn ($a) => $a['meeting_date'] && $a['meeting_date'] < $today));
+        return Settings::bool('show_past_programs') ? array_values(array_filter(self::all(), self::isPublic(...))) : [];
     }
 
     public static function delete(int $id): void

@@ -30,6 +30,13 @@ DirectoryIndex index.php
     </FilesMatch>
 </IfModule>
 
+# Send styles and scripts compressed (pages are left alone: they can hold secrets such as form tokens).
+<IfModule mod_deflate.c>
+    <IfModule mod_filter.c>
+        AddOutputFilterByType DEFLATE text/css text/javascript application/javascript image/svg+xml
+    </IfModule>
+</IfModule>
+
 # Let phone photos up to 10 MB through (PHP running inside Apache; other hosts read .user.ini instead).
 <IfModule mod_php.c>
     php_value upload_max_filesize 12M

@@ -22,6 +22,9 @@ final class Programs
     public const TYPES = ['regular' => 'Regular Sacrament Meeting', 'fast' => 'Fast and Testimony Meeting'];
     public const STATUSES = ['draft' => 'Draft', 'review' => 'Awaiting review', 'published' => 'Published'];
 
+    private const FIRST_DATE = '2000-01-01';
+    private const LAST_DATE = '2100-12-31';
+
     /** Item types the editor offers. */
     public const ITEM_TYPES = [
         'hymn' => 'Hymn',
@@ -51,30 +54,41 @@ final class Programs
         return $p['status'] === 'published' && self::weekStart($p['meeting_date']) <= $today;
     }
 
+    /** Published programs dated $from to $to, newest first. @return list<array> */
+    private static function published(string $from, string $to): array
+    {
+        return Db::get()->all(
+            "SELECT * FROM programs WHERE status = 'published' AND meeting_date BETWEEN :a AND :b ORDER BY meeting_date DESC",
+            ['a' => $from, 'b' => $to]
+        );
+    }
+
+    /** The next Sunday, or $ymd itself when it is one. Also the last date that can be public on that day. */
+    public static function nextSunday(string $ymd): string
+    {
+        return (new DateTimeImmutable(self::weekStart($ymd)))->modify('+6 days')->format('Y-m-d');
+    }
+
     /** All programs visible to the public, newest first. @return list<array> */
     public static function publicList(?string $today = null): array
     {
-        $today ??= Clock::today();
-        $rows = Db::get()->all("SELECT * FROM programs WHERE status = 'published' ORDER BY meeting_date DESC");
-        return array_values(array_filter($rows, static fn ($p) => self::isPublic($p, $today)));
+        return self::published(self::FIRST_DATE, self::nextSunday($today ?? Clock::today()));
     }
 
     /** The program the countdown opens, or null. */
     public static function current(?string $today = null): ?array
     {
         $today ??= Clock::today();
-        $public = self::publicList($today);
-        $upcoming = array_filter($public, static fn ($p) => $p['meeting_date'] >= $today);
-        if ($upcoming) {
-            usort($upcoming, static fn ($a, $b) => strcmp($a['meeting_date'], $b['meeting_date']));
-            return $upcoming[0];
-        }
-        return $public[0] ?? null; // newest past program
+        $upcoming = self::published($today, self::nextSunday($today));
+        return $upcoming ? end($upcoming) : Db::get()->one(
+            "SELECT * FROM programs WHERE status = 'published' AND meeting_date < :d ORDER BY meeting_date DESC LIMIT 1",
+            ['d' => $today]
+        );
     }
 
     /**
-     * What the public list shows: the current program plus, if the setting allows,
-     * every other public program (newest first).
+     * What the public list shows (newest first): every public program or, when past programs
+     * are switched off, only this week's; failing that, the most recent one.
      * @return list<array>
      */
     public static function listForPublic(?string $today = null): array
@@ -83,11 +97,19 @@ final class Programs
         if (Settings::bool('show_past_programs')) {
             return self::publicList($today);
         }
-        $current = self::current($today);
-        return array_values(array_filter(
-            self::publicList($today),
-            static fn ($p) => $p['meeting_date'] >= $today || ($current && $p['id'] === $current['id'])
-        ));
+        return self::published($today, self::nextSunday($today)) ?: array_filter([self::current($today)]);
+    }
+
+    /** Programs dated $today or later, soonest first. @return list<array> */
+    public static function upcoming(string $today, int $limit): array
+    {
+        return Db::get()->all('SELECT * FROM programs WHERE meeting_date >= :d ORDER BY meeting_date LIMIT ' . $limit, ['d' => $today]);
+    }
+
+    /** The program before this date, whatever its status. */
+    public static function previous(string $ymd): ?array
+    {
+        return Db::get()->one('SELECT * FROM programs WHERE meeting_date < :d ORDER BY meeting_date DESC LIMIT 1', ['d' => $ymd]);
     }
 
     public static function find(int $id): ?array
@@ -158,8 +180,7 @@ final class Programs
             throw new \DomainException('date_taken');
         }
         $type = isset(self::TYPES[$type]) ? $type : 'regular';
-        $db = Db::get();
-        return $db->transaction(static function (Db $db) use ($ymd, $type, $userId, $copyFromId) {
+        return Db::get()->transaction(static function (Db $db) use ($ymd, $type, $userId, $copyFromId) {
             $now = Clock::utc();
             $source = $copyFromId ? self::find($copyFromId) : null;
             $id = $db->insert('programs', [
@@ -231,15 +252,15 @@ final class Programs
     public static function validDate(string $ymd): bool
     {
         $d = DateTimeImmutable::createFromFormat('!Y-m-d', $ymd);
-        return $d !== false && $d->format('Y-m-d') === $ymd && $ymd >= '2000-01-01' && $ymd <= '2100-12-31';
+        return $d !== false && $d->format('Y-m-d') === $ymd && $ymd >= self::FIRST_DATE && $ymd <= self::LAST_DATE;
     }
 
     /** The heading lines for a program (per-program override or site default). @return array{0:string,1:string} */
     public static function heading(array $p): array
     {
         return [
-            ($p['heading_ward'] ?? '') !== '' && $p['heading_ward'] !== null ? $p['heading_ward'] : Settings::get('ward_name'),
-            ($p['heading_church'] ?? '') !== '' && $p['heading_church'] !== null ? $p['heading_church'] : Settings::get('church_name'),
+            ($p['heading_ward'] ?? '') !== '' ? $p['heading_ward'] : Settings::get('ward_name'),
+            ($p['heading_church'] ?? '') !== '' ? $p['heading_church'] : Settings::get('church_name'),
         ];
     }
 

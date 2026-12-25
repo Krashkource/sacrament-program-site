@@ -364,6 +364,27 @@ check('private file probe: exposed or unknown', $judge(200) === 'exposed' && $ju
 $frame = fn (string $n, string $src = 'builtin') => \SPM\Domain\Backgrounds::framing(['name' => $n, 'source' => $src]);
 check('tall subjects keep their top', $frame('temple-spire-evening')[0] === 'left top' && $frame('temple-sunrise')[0] === 'center top' && $frame('meetinghouse-spring')[0] === 'center top');
 check('other backgrounds stay centered', $frame('olive-branch') === ['center', 'cover'] && $frame('temple-sunrise', 'upload') === ['center', 'cover']);
+$zones = Clock::zonesByRegion();
+check('every time zone is offered', array_sum(array_map('count', $zones)) === count(DateTimeZone::listIdentifiers())
+    && $zones['Europe']['Europe/London'] === 'London' && isset($zones['Africa'], $zones['Asia'], $zones['Pacific'], $zones['Other']['UTC']));
+check('time zone names are checked', Clock::isZone('Asia/Tokyo') && !Clock::isZone('Mars/Base') && !Clock::isZone(''));
+Settings::set('timezone', 'Asia/Tokyo');
+Clock::freeze('2026-12-28 00:30'); // Monday in Tokyo, still Sunday in Denver
+check('another time zone decides the day', Clock::today() === '2026-12-28');
+Settings::set('timezone', 'America/Denver');
+check('the same moment in Denver', Clock::today() === '2026-12-27');
+check('next Sunday', Programs::nextSunday('2026-12-27') === '2026-12-27' && Programs::nextSunday('2026-12-28') === '2027-01-03');
+check('districts have only branches', \SPM\Domain\Leadership::unitSettings('ward', 'district') === ['parent_type' => 'district', 'unit_type' => 'branch']);
+$refused = static function (string $email, int $except = 0): bool {
+    try {
+        Users::cleanEmail($email, $except);
+        return false;
+    } catch (DomainException) {
+        return true;
+    }
+};
+$first = Users::all()[0];
+check('emails are checked', $refused('nope') && $refused((string) $first['email']) && !$refused((string) $first['email'], (int) $first['id']));
 check('agreement hash stable', \SPM\Install\Agreement::hash() === \SPM\Install\Agreement::hash() && strlen(\SPM\Install\Agreement::hash()) === 64);
 check('disclaimer has ward', str_contains(Settings::disclaimer(), Settings::get('ward_name')) && !str_contains(Settings::disclaimer(), '{ward}'));
 

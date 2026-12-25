@@ -5,6 +5,8 @@ namespace SPM\Http;
 
 use SPM\Core\Audit;
 use SPM\Core\Request;
+use SPM\Core\Response;
+use SPM\Core\Settings;
 use SPM\Domain\Leadership;
 use SPM\Domain\Missionaries;
 
@@ -37,9 +39,6 @@ final class PeopleController extends Controller
         }
         $text = (string) file_get_contents((string) $f['tmp_name']);
         @unlink((string) $f['tmp_name']);
-        if (!mb_check_encoding($text, 'UTF-8')) {
-            $text = mb_convert_encoding($text, 'UTF-8', 'Windows-1252');
-        }
         $n = Missionaries::importCsv($text);
         if ($n === 0) {
             self::back('missionaries', 'error', 'No names were found in that file. The first line must have column headings such as Name, Mission and Email. Nothing was changed.');
@@ -74,10 +73,10 @@ final class PeopleController extends Controller
         self::requireUser($req, 'settings.site');
         $section = $req->str('section', 20);
         if (!in_array($section, ['missionaries', 'leadership'], true)) {
-            \SPM\Core\Response::notFound();
+            Response::notFound();
         }
         $on = $req->str('on', 2) === '1';
-        \SPM\Core\Settings::set('show_' . $section, $on ? '1' : '0');
+        Settings::set('show_' . $section, $on ? '1' : '0');
         Audit::log('settings.section', $section, $on ? 'on' : 'off', $req);
         self::back($section, 'ok', $on ? 'The page is turned on.' : 'The page is turned off. Its information is kept.');
     }

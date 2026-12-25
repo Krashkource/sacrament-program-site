@@ -35,15 +35,15 @@ final class QrController extends Controller
         $base = 'Sacrament-Programs-QR-' . $kind;
         Audit::log('qr.export', $kind, $format, $req);
         if ($kind === 'code' && $format === 'svg') {
-            self::send(QrCode::encode($url, 'Q')->svg(10), 'image/svg+xml', $base . '.svg');
+            Response::download(QrCode::encode($url, 'Q')->svg(10), 'image/svg+xml', $base . '.svg');
         }
         if ($format === 'png') {
-            self::send(QrLayouts::png($kind, $url), 'image/png', $base . '.png');
+            Response::download(QrLayouts::png($kind, $url), 'image/png', $base . '.png');
         }
         if ($kind === 'code') {
             Response::notFound();
         }
-        self::send(QrLayouts::pdf($kind, $url), 'application/pdf', $base . '.pdf');
+        Response::download(QrLayouts::pdf($kind, $url), 'application/pdf', $base . '.pdf');
     }
 
     /** The public home page address: the stored setting, else this request's own host. */
@@ -53,18 +53,6 @@ final class QrController extends Controller
         if ($stored !== '' && preg_match('#^https?://#', $stored)) {
             return rtrim($stored, '/') . '/';
         }
-        $host = preg_replace('/[^A-Za-z0-9.\-:]/', '', (string) ($req->server['HTTP_HOST'] ?? 'localhost'));
-        return ($req->isHttps() ? 'https' : 'http') . '://' . $host . \SPM\Core\Request::basePath() . '/';
-    }
-
-    private static function send(string $data, string $type, string $name): never
-    {
-        header('Content-Type: ' . $type);
-        header('Content-Length: ' . strlen($data));
-        header('Content-Disposition: attachment; filename="' . $name . '"');
-        header('Cache-Control: no-store');
-        header('X-Content-Type-Options: nosniff');
-        echo $data;
-        exit;
+        return $req->siteAddress() . '/';
     }
 }

@@ -6,6 +6,18 @@ All notable changes are listed here, newest first. The format follows
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-25
+
+### Added
+- Every time zone in the world can be chosen in **Settings → Site** and in the installer, grouped by region. Before, only
+  the Americas and the Pacific were listed.
+
+### Changed
+- The home page asks the database only for the programs it shows, so it stays quick however many programs are stored.
+- Styles and scripts are sent compressed on Apache and LiteSpeed. The announcement editor downloads about 70% less.
+- Code cleanup: repeated code for program pages, downloads, sign-in steps, account checks and dates now lives in one place
+  each, and unused functions were removed. Nothing else works differently.
+
 ## [2.1.1] - 2026-12-24
 
 ### Fixed

@@ -26,7 +26,7 @@ $chk = static fn (string $k): string => Settings::bool($k) ? ' checked' : '';
       <label>Recitation after the sacrament (this year) <input name="recitation_title" value="<?= $v('recitation_title') ?>" required maxlength="160"></label>
       <label>Fast Sunday testimony line <input name="testimony_line" value="<?= $v('testimony_line') ?>" maxlength="255"></label>
       <label>Seconds before the current program opens <input type="number" name="countdown_seconds" value="<?= $v('countdown_seconds') ?>" min="3" max="30"></label>
-      <label>Time zone <select name="timezone"><?php foreach (\DateTimeZone::listIdentifiers(\DateTimeZone::AMERICA | \DateTimeZone::PACIFIC) as $tz): ?><option<?= Settings::get('timezone') === $tz ? ' selected' : '' ?>><?= e($tz) ?></option><?php endforeach; ?></select></label>
+      <label>Time zone <?= partial('partials/timezone-select', ['selected' => Settings::get('timezone')]) ?></label>
     </div>
     <p class="muted small">Changing the recitation only affects new programs; existing programs keep their title.</p>
     <label class="check"><input type="checkbox" name="show_past_programs" value="1"<?= $chk('show_past_programs') ?>> Show past programs to the public (they are always hidden from search engines)</label>

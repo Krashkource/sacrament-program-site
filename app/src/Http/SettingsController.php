@@ -5,8 +5,8 @@ namespace SPM\Http;
 
 use SPM\Auth\Auth;
 use SPM\Core\Audit;
+use SPM\Core\Clock;
 use SPM\Core\Crypto;
-use SPM\Core\Db;
 use SPM\Core\Request;
 use SPM\Core\Response;
 use SPM\Core\Settings;
@@ -50,13 +50,12 @@ final class SettingsController extends Controller
         foreach (self::SWITCHES as $key) {
             Settings::set($key, $req->str($key, 2) === '1' ? '1' : '0');
         }
-        $parent = $req->str('parent_type', 10) === 'district' ? 'district' : 'stake';
-        $unit = $req->str('unit_type', 10) === 'branch' || $parent === 'district' ? 'branch' : 'ward'; // districts have only branches
-        Settings::set('parent_type', $parent);
-        Settings::set('unit_type', $unit);
+        foreach (Leadership::unitSettings($req->str('unit_type', 10), $req->str('parent_type', 10)) as $key => $value) {
+            Settings::set($key, $value);
+        }
         Settings::set('countdown_seconds', (string) max(3, min(30, $req->int('countdown_seconds', 10))));
         $tz = $req->str('timezone', 64);
-        if (in_array($tz, \DateTimeZone::listIdentifiers(), true)) {
+        if (Clock::isZone($tz)) {
             Settings::set('timezone', $tz);
         }
         Audit::log('settings.site', null, null, $req);

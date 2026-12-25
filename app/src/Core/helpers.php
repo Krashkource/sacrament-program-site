@@ -40,34 +40,29 @@ function csrf_field(): string
     return '<input type="hidden" name="_csrf" value="' . e(Csrf::token()) . '">';
 }
 
-/** Format a Y-m-d date as "December 13, 2026". */
+/** Format the date part of a stored value (Y-m-d...), or '' when there is none. */
+function format_date(?string $ymd, string $format): string
+{
+    $d = $ymd ? DateTimeImmutable::createFromFormat('!Y-m-d', substr($ymd, 0, 10)) : false;
+    return $d ? $d->format($format) : '';
+}
+
+/** "December 13, 2026" */
 function long_date(?string $ymd): string
 {
-    if (!$ymd) {
-        return '';
-    }
-    $d = DateTimeImmutable::createFromFormat('!Y-m-d', substr($ymd, 0, 10));
-    return $d ? $d->format('F j, Y') : '';
+    return format_date($ymd, 'F j, Y');
 }
 
-/** Format a Y-m-d date as "Dec 13, 2026". */
+/** "Dec 13, 2026" */
 function short_date(?string $ymd): string
 {
-    if (!$ymd) {
-        return '';
-    }
-    $d = DateTimeImmutable::createFromFormat('!Y-m-d', substr($ymd, 0, 10));
-    return $d ? $d->format('M j, Y') : '';
+    return format_date($ymd, 'M j, Y');
 }
 
-/** Format a Y-m-d date as "June 2027". */
+/** "June 2027" */
 function month_year(?string $ymd): string
 {
-    if (!$ymd) {
-        return '';
-    }
-    $d = DateTimeImmutable::createFromFormat('!Y-m-d', substr($ymd, 0, 10));
-    return $d ? $d->format('F Y') : '';
+    return format_date($ymd, 'F Y');
 }
 
 /** Render a partial template. */

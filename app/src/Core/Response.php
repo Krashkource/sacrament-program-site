@@ -13,7 +13,7 @@ final class Response
         . "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     /** Send hardening headers. Called before any output. */
-    public static function securityHeaders(bool $noStore = true): void
+    public static function securityHeaders(): void
     {
         if (headers_sent()) {
             return;
@@ -27,9 +27,7 @@ final class Response
         header('Referrer-Policy: same-origin');
         header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
         header('Cross-Origin-Opener-Policy: same-origin');
-        if ($noStore) {
-            header('Cache-Control: no-store');
-        }
+        header('Cache-Control: no-store');
     }
 
     public static function redirect(string $to, int $code = 303): never
@@ -61,6 +59,19 @@ final class Response
             header('Content-Disposition: inline; filename="' . preg_replace('/[^A-Za-z0-9._-]/', '', $downloadName) . '"');
         }
         readfile($path);
+        exit;
+    }
+
+    /** Send generated data (a PDF or QR code) as a download, never cached or indexed. */
+    public static function download(string $data, string $type, string $name): never
+    {
+        header('Content-Type: ' . $type);
+        header('Content-Length: ' . strlen($data));
+        header('Content-Disposition: attachment; filename="' . $name . '"');
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+        header('X-Robots-Tag: noindex, nofollow');
+        echo $data;
         exit;
     }
 

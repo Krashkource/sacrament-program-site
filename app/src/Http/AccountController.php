@@ -73,15 +73,11 @@ final class AccountController extends Controller
     public static function email(Request $req): never
     {
         $u = self::requireUser($req, 'ownership.transfer');
-        $email = mb_strtolower($req->str('email', 190));
-        if (!Auth::confirmPassword($u, $req->post['password'] ?? null, $req)) {
-            self::back('account', 'error', self::WRONG);
-        }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            self::back('account', 'error', 'Enter a valid email address.');
-        }
-        if (Db::get()->one('SELECT id FROM users WHERE email = :e AND id <> :id', ['e' => $email, 'id' => $u['id']])) {
-            self::back('account', 'error', 'Another account already uses that email.');
+        self::confirm($u, $req);
+        try {
+            $email = Users::cleanEmail($req->str('email', 190), (int) $u['id']);
+        } catch (\DomainException $e) {
+            self::back('account', 'error', $e->getMessage());
         }
         Db::get()->update('users', ['email' => $email, 'updated_at' => Clock::utc()], 'id = :id', ['id' => $u['id']]);
         Audit::log('account.email', $email, 'was ' . $u['email'], $req);
@@ -96,9 +92,7 @@ final class AccountController extends Controller
     public static function newRecovery(Request $req): never
     {
         $u = self::requireUser($req);
-        if (!Auth::confirmPassword($u, $req->post['password'] ?? null, $req)) {
-            self::back('account', 'error', self::WRONG);
-        }
+        self::confirm($u, $req);
         $_SESSION['show_recovery'] = Auth::newRecoveryCodes((int) $u['id']);
         Audit::log('account.recovery_codes', (string) $u['email'], null, $req);
         Response::redirect(admin_url('recovery-codes'));
@@ -108,20 +102,23 @@ final class AccountController extends Controller
     public static function resetMfa(Request $req): never
     {
         $u = self::requireUser($req);
+        self::confirm($u, $req);
+        Audit::log('account.mfa_reset', (string) $u['email'], null, $req);
+        self::restartMfa($u);
+    }
+
+    /** Stop unless the current password was typed correctly. */
+    private static function confirm(array $u, Request $req): void
+    {
         if (!Auth::confirmPassword($u, $req->post['password'] ?? null, $req)) {
             self::back('account', 'error', self::WRONG);
         }
-        Audit::log('account.mfa_reset', (string) $u['email'], null, $req);
-        self::restartMfa($u);
     }
 
     /** Clear two-step sign-in and go straight to setting it up again. */
     private static function restartMfa(array $u): never
     {
-        Db::get()->update('users', ['mfa_method' => null, 'mfa_secret' => null, 'mfa_confirmed_at' => null, 'totp_last_step' => null],
-            'id = :id', ['id' => $u['id']]);
-        Db::get()->delete('recovery_codes', 'user_id = :u', ['u' => $u['id']]);
-        Session::endAllFor((int) $u['id']); // sign out this account everywhere else
+        Users::clearMfa((int) $u['id']);
         Auth::beginPending((int) $u['id']);
         Response::redirect(admin_url('mfa-setup'));
     }

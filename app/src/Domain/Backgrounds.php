@@ -51,6 +51,11 @@ final class Backgrounds
         return Db::get()->all('SELECT * FROM backgrounds ORDER BY sort, id');
     }
 
+    public static function findUpload(string $name): ?array
+    {
+        return Db::get()->one("SELECT * FROM backgrounds WHERE name = :n AND source = 'upload'", ['n' => $name]);
+    }
+
     /** @return list<array> */
     public static function enabled(): array
     {
