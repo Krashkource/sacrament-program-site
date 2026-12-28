@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace SPM\Domain;
 
 use SPM\Core\Db;
+use SPM\Core\Settings;
 
 /**
  * Hymn numbers and titles for both hymnbooks (titles only, never hymn text).
@@ -13,6 +14,8 @@ use SPM\Core\Db;
 final class Hymns
 {
     public const BOOKS = ['1985' => 'Hymns', 'hfhc' => 'Hymns—For Home and Church'];
+    /** Raise this when a list in app/data grows, so existing sites add the new hymns by themselves. */
+    public const LIST_VERSION = '2';
 
     public static function title(string $book, int $number): ?string
     {
@@ -32,6 +35,7 @@ final class Hymns
     /** @return list<array{number:int,title:string}> */
     public static function list(string $book): array
     {
+        self::sync();
         return Db::get()->all('SELECT number, title FROM hymns WHERE book = :b ORDER BY number', ['b' => $book]);
     }
 
@@ -80,8 +84,39 @@ final class Hymns
     /** Load the bundled lists from app/data (installer). */
     public static function seed(): void
     {
-        self::import('1985', (string) file_get_contents(SPM_APP . '/data/hymns-1985.txt'));
-        self::import('hfhc', (string) file_get_contents(SPM_APP . '/data/hymns-hfhc.txt'));
+        foreach (array_keys(self::BOOKS) as $book) {
+            self::import((string) $book, self::bundled((string) $book));
+        }
+        Settings::set('hymn_list', self::LIST_VERSION);
+    }
+
+    private static function bundled(string $book): string
+    {
+        return (string) file_get_contents(SPM_APP . '/data/hymns-' . $book . '.txt');
+    }
+
+    /** Once after an update: add bundled hymns whose numbers are missing. Titles already on the site are never changed. */
+    private static function sync(): void
+    {
+        if (Settings::get('hymn_list') === self::LIST_VERSION) {
+            return;
+        }
+        try {
+            Db::get()->transaction(static function (Db $db) {
+                foreach (array_keys(self::BOOKS) as $book) {
+                    $known = array_column($db->all('SELECT number FROM hymns WHERE book = :b', ['b' => $book]), 'number', 'number');
+                    foreach (array_diff_key(self::parse(self::bundled((string) $book)), $known) as $number => $title) {
+                        $db->insert('hymns', ['book' => (string) $book, 'number' => $number, 'title' => $title]);
+                    }
+                }
+            });
+        } catch (\PDOException $e) {
+            if ((string) $e->getCode() !== '23000') {
+                throw $e;
+            }
+            return; // another visitor's request is adding them at this moment
+        }
+        Settings::set('hymn_list', self::LIST_VERSION);
     }
 
     /** The list as editable text. */

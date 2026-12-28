@@ -6,6 +6,12 @@ All notable changes are listed here, newest first. The format follows
 
 ## [Unreleased]
 
+## [2.1.3] - 2026-12-27
+
+### Added
+- Titles for the 90 songs of *Hymns—For Home and Church* released through October 2026. Type the number and the title fills
+  in. Existing sites add them by themselves the first time a program is opened for editing; titles you changed are kept.
+
 ## [2.1.2] - 2026-12-25
 
 ### Added

@@ -27,7 +27,7 @@ version by replacing the `lib/dompdf` folder.
 ## Content
 
 - **Background paintings** (`public/assets/backgrounds/`): supplied by the project owner for this project.
-- **Hymn titles and numbers** (`app/data/hymns-1985.txt`): facts listed so a program can show which hymn
+- **Hymn titles and numbers** (`app/data/hymns-1985.txt`, `app/data/hymns-hfhc.txt`): facts listed so a program can show which hymn
   is sung. No hymn text or music is included.
 - **QR code generator** (`app/src/Export/QrCode.php`): written for this project.
 

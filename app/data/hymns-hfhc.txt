@@ -1,3 +1,93 @@
-# Hymns—For Home and Church: number|title.
-# The Church releases this book in batches, and its numbers are temporary until the printed edition.
-# Add released hymns here, or paste them into Settings > Hymn list after installation.
+# Hymns—For Home and Church, English: number|title. Titles only (no hymn text).
+# The 90 songs released through October 2026. More are coming, and the numbers may change before the printed edition (2027).
+# When you add hymns here, raise LIST_VERSION in app/src/Domain/Hymns.php so existing sites pick them up.
+1001|Come, Thou Fount of Every Blessing
+1002|When the Savior Comes Again
+1003|It Is Well with My Soul
+1004|I Will Walk with Jesus
+1005|His Eye Is on the Sparrow
+1006|Think a Sacred Song
+1007|As Bread Is Broken
+1008|Bread of Life, Living Water
+1009|Gethsemane
+1010|Amazing Grace
+1011|Holding Hands Around the World
+1012|Anytime, Anywhere
+1013|God’s Gracious Love
+1014|My Shepherd Will Supply My Need
+1015|Oh, the Deep, Deep Love of Jesus
+1016|Behold the Wounds in Jesus’ Hands
+1017|This Is the Christ
+1018|Come, Lord Jesus
+1019|To Love like Thee
+1020|Softly and Tenderly Jesus Is Calling
+1021|I Know That My Savior Loves Me
+1022|Faith in Every Footstep
+1023|Standing on the Promises
+1024|I Have Faith in the Lord Jesus Christ
+1025|Take My Heart and Let It Be Consecrated
+1026|Holy Places
+1027|Welcome Home
+1028|This Little Light of Mine
+1029|I Can’t Count Them All
+1030|Close as a Quiet Prayer
+1031|Come, Hear the Word the Lord Has Spoken
+1032|Look unto Christ
+1033|Oh, How Great Is Our Joy
+1034|I’m a Pioneer Too
+1035|As I Keep the Sabbath Day
+1036|Read the Book of Mormon and Pray
+1037|I’m Gonna Live So God Can Use Me
+1038|The Lord’s My Shepherd
+1039|Because
+1040|His Voice as the Sound
+1041|O Lord, Who Gave Thy Life for Me
+1042|Thou Gracious God, Whose Mercy Lends
+1043|Help Us Remember
+1044|How Did the Savior Minister?
+1045|Jesus Is the Way
+1046|Can You Count the Stars in Heaven?
+1047|He Cares for Me
+1048|Our Prayer to Thee
+1049|Joseph Prayed in Faith
+1050|Stand by Me
+1051|This Day Is a Good Day, Lord
+1052|Joyfully Bound
+1053|My Covenants
+1054|When I Am Baptized
+1055|The Power of the Holy Ghost
+1056|Elijah and the Still, Small Voice
+1057|Jesus Is My Shepherd
+1058|My Song in the Night
+1059|This Is My Father’s World
+1060|Build an Ark
+1061|Love Will Bless Our Home
+1062|Lord, Accept Our Humble Fast
+1063|Peace, Peace, Be Still
+1064|Great Is Thy Faithfulness
+1065|Isaiah Said
+1066|Fight the Good Fight
+1067|It’s Joyful to Live the Gospel
+1068|To God Be the Glory
+1069|Speak to Us, Lord
+1070|The Miracle
+1071|What God Calls Us To
+1072|When I Survey the Wondrous Cross
+1073|Be Thou My Vision
+1074|Our Savior Brings Us Joy
+1075|Jesus Is the Strength of Youth
+1076|How I Love the House of God
+1077|God’s Armor
+1078|Seek Peace
+1201|Hail the Day That Sees Him Rise
+1202|He Is Born, the Divine Christ Child
+1203|What Child Is This?
+1204|Star Bright
+1205|Let Easter Anthems Ring
+1206|Were You There?
+1207|Still, Still, Still
+1208|Go Tell It on the Mountain
+1209|Little Baby in a Manger
+1210|Long Ago, Within a Garden
+1211|O Come, O Come, Emmanuel
+1212|A Quiet Night

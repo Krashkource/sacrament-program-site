@@ -141,6 +141,18 @@ check('1985 hymns loaded', count(Hymns::list('1985')) === 341);
 check('hymn 206', Hymns::title('1985', 206) === 'Away in a Manger');
 check('hymn 189', Hymns::title('1985', 189) === 'O Thou, Before the World Began');
 check('hymn reference', Hymns::reference('1985', 206) === 'Hymns 206');
+$new = array_column(Hymns::list('hfhc'), 'title', 'number');
+check('new hymnbook loaded', count($new) === 90 && $new[1001] === 'Come, Thou Fount of Every Blessing' && $new[1078] === 'Seek Peace' && $new[1212] === 'A Quiet Night');
+// Simulate a site from before the new titles: an empty new book but for one title typed by hand, and one 1985 title changed.
+$db->delete('hymns', "book = 'hfhc'");
+$db->insert('hymns', ['book' => 'hfhc', 'number' => 1010, 'title' => 'Our own title']);
+$db->update('hymns', ['title' => 'Changed here'], "book = '1985' AND number = 2");
+Settings::set('hymn_list', '');
+$new = array_column(Hymns::list('hfhc'), 'title', 'number');
+check('upgrade adds the missing hymns', count($new) === 90 && $new[1009] === 'Gethsemane' && count(Hymns::list('1985')) === 341);
+check('upgrade keeps titles changed on the site', $new[1010] === 'Our own title' && Hymns::title('1985', 2) === 'Changed here');
+$db->delete('hymns', "book = 'hfhc' AND number = 1001");
+check('hymns are added only once', count(Hymns::list('hfhc')) === 89);
 check('hfhc import', Hymns::import('hfhc', "1001|Come, Thou Fount of Every Blessing\n# note\n1002 | When the Savior Comes") === 2);
 check('hfhc reference', Hymns::reference('hfhc', 1001) === 'Hymns—For Home and Church 1001');
 
